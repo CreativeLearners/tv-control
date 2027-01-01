@@ -1,6 +1,7 @@
 param(
   [string]$InstallDir = '',
   [string]$TaskName = 'TVControl-API',
+  [int]$WebPort = 9955,
   [switch]$OpenLAN,
   [switch]$StartNow
 )
@@ -41,7 +42,7 @@ if (-not $node) {
 }
 Write-Output "NODE=$node"
 
-$copyItems = @('tvctl_server.mjs', 'tvctl_cli.mjs', 'tvctl.cmd', 'config.json', 'sites.json', 'lib')
+$copyItems = @('tvctl_server.mjs', 'tvctl_cli.mjs', 'tvctl.cmd', 'config.json', 'sites.json', 'version.json', 'lib')
 foreach ($item in $copyItems) {
   $from = Join-Path $src $item
   $to = Join-Path $InstallDir $item
@@ -53,6 +54,9 @@ if (-not (Test-Path (Join-Path $runtimeDir 'node.exe'))) { Copy-Item $node (Join
 
 $cfgPath = Join-Path $InstallDir 'config.json'
 $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+$cfg.port = $WebPort
+$cfg.webPort = $WebPort
+$cfg.portFallback = 20
 $cfg.tokenFile = Join-Path $InstallDir 'token.txt'
 $cfg.profileDir = Join-Path $InstallDir 'EdgeProfile'
 $cfg | ConvertTo-Json -Depth 5 | Set-Content $cfgPath -Encoding UTF8
@@ -116,16 +120,23 @@ Write-Output "TASK=$TaskName"
 
 if ($OpenLAN) {
   & netsh advfirewall firewall delete rule name="TVControl API" | Out-Null
-  & netsh advfirewall firewall add rule name="TVControl API" dir=in action=allow protocol=TCP localport=$($cfg.port) | Out-Null
+  $portRange = "$WebPort-$($WebPort + 20)"
+  & netsh advfirewall firewall add rule name="TVControl API" dir=in action=allow protocol=TCP localport=$portRange | Out-Null
   Write-Output 'FIREWALL=LAN_ENABLED'
 }
 
 if ($StartNow) {
   & schtasks /Run /TN $TaskName | Out-Null
-  Start-Sleep -Milliseconds 1200
+  Start-Sleep -Milliseconds 1500
+  $actualPort = $WebPort
+  $portFile = Join-Path $InstallDir 'port.txt'
+  if (Test-Path $portFile) { $actualPort = [int](Get-Content $portFile -Raw).Trim() }
   try {
-    $h = Invoke-RestMethod -Uri "http://127.0.0.1:$($cfg.port)/health" -TimeoutSec 3
+    $h = Invoke-RestMethod -Uri "http://127.0.0.1:$actualPort/health" -TimeoutSec 3
     Write-Output "HEALTH=$($h.ok)"
   } catch { Write-Output 'HEALTH=PENDING' }
+  $lanIp = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '127.0.0.1' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress
+  if ($lanIp) { Write-Output "LAN_URL=http://$lanIp`:$actualPort/console" }
+  Write-Output "QR_HINT=打开局域网控制台页面，系统信息中可扫码（含 token）"
 }
 Write-Output "CLI=$InstallDir\tvctl.cmd"
