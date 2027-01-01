@@ -1,0 +1,9 @@
+{
+  "port": 8765,
+  "cdpPort": 9222,
+  "host": "0.0.0.0",
+  "profileDir": "%LOCALAPPDATA%\\TVControl\\EdgeProfile",
+  "tokenFile": "%LOCALAPPDATA%\\TVControl\\token.txt",
+  "homeUrl": "https://tv.cctv.com/live/cctv13/",
+  "allowF11": false
+}
