@@ -80,9 +80,18 @@ const getStatus = async () => ({ service: 'TVControl', version: '2.0', cdp: awai
 const VALID = {
   channel: s => typeof s === 'string' && /^[\u4e00-\u9fa5A-Za-z0-9+\- ]{1,30}$/.test(s.trim()),
   url: s => typeof s === 'string' && /^https?:\/\/[^\s"'<>]{1,500}$/.test(s.trim()),
+  name: s => typeof s === 'string' && /^[\u4e00-\u9fa5A-Za-z0-9_\-]{1,40}$/.test(s.trim()),
   date: s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.trim()),
   num: v => typeof v === 'number' && Number.isFinite(v)
 };
+const readSites = () => JSON.parse(fs.readFileSync(sitesPath, 'utf8'));
+const writeSites = s => fs.writeFileSync(sitesPath, JSON.stringify(s, null, 2), 'utf8');
+function resolveUrl(raw) {
+  const s = String(raw || '').trim();
+  if (VALID.url(s)) return s;
+  const sites = readSites();
+  return sites._bookmarks?.[s] || null;
+}
 
 async function execute(name, args = {}) {
   switch (name) {
@@ -93,15 +102,34 @@ async function execute(name, args = {}) {
       return { ok: /SUCCESS/.test(r.out), channel: args.channel.trim(), output: r.out };
     }
     case 'tv_play_url': {
-      if (!VALID.url(args.url)) throw new Error('INVALID_URL');
-      const r = await js('tv_open.mjs', [args.url.trim()]);
+      const url = resolveUrl(args.url);
+      if (!url) throw new Error('INVALID_URL_OR_BOOKMARK');
+      const r = await js('tv_open.mjs', [url]);
       await minimize();
-      return { ok: /SUCCESS/.test(r.out), url: args.url.trim(), output: r.out };
+      return { ok: /SUCCESS/.test(r.out), url, output: r.out };
     }
     case 'tv_probe': {
-      if (!VALID.url(args.url)) throw new Error('INVALID_URL');
-      const r = await js('tv_open.mjs', ['--probe', args.url.trim()]);
-      return { ok: r.code === 0, url: args.url.trim(), output: r.out };
+      const url = resolveUrl(args.url);
+      if (!url) throw new Error('INVALID_URL_OR_BOOKMARK');
+      const r = await js('tv_open.mjs', [args.apply ? '--adapt' : '--probe', url]);
+      return { ok: r.code === 0, url, applied: !!args.apply, output: r.out };
+    }
+    case 'tv_control': {
+      const actions = ['play', 'pause', 'stop', 'seek', 'seekBy', 'rate'];
+      if (!actions.includes(args.action)) throw new Error('INVALID_ACTION');
+      const cmdArgs = ['--control', args.action];
+      if (args.value !== undefined) cmdArgs.push(String(args.value));
+      const r = await js('tv_open.mjs', cmdArgs);
+      return { ok: /SUCCESS/.test(r.out), action: args.action, value: args.value, output: r.out };
+    }
+    case 'tv_exit_fullscreen': {
+      const r = await js('tv_open.mjs', ['--exit-fullscreen']);
+      return { ok: /SUCCESS/.test(r.out), output: r.out };
+    }
+    case 'tv_home': {
+      const r = await js('tv_open.mjs', [cfg.homeUrl]);
+      await minimize();
+      return { ok: /SUCCESS/.test(r.out), url: cfg.homeUrl, output: r.out };
     }
     case 'tv_vod': {
       const script = args.program === 'xwlb' ? 'xwlb.ps1' : args.program === 'jrsf' ? 'jrsf.ps1' : null;
@@ -134,12 +162,27 @@ async function execute(name, args = {}) {
       return { ok: true, output: r.out };
     }
     case 'tv_sites': {
-      const sites = JSON.parse(fs.readFileSync(sitesPath, 'utf8'));
+      const sites = readSites();
       if (args.host && args.selectors) {
         sites[args.host] = { selectors: args.selectors, allowF11: !!args.allowF11 };
-        fs.writeFileSync(sitesPath, JSON.stringify(sites, null, 2), 'utf8');
+        writeSites(sites);
       }
       return { ok: true, sites };
+    }
+    case 'tv_bookmark': {
+      const sites = readSites();
+      sites._bookmarks = sites._bookmarks || {};
+      const act = args.action || (args.url ? 'add' : 'list');
+      if (act === 'add') {
+        if (!VALID.name(args.name) || !VALID.url(args.url)) throw new Error('INVALID_BOOKMARK');
+        sites._bookmarks[args.name.trim()] = args.url.trim();
+        writeSites(sites);
+      } else if (act === 'remove') {
+        if (!VALID.name(args.name)) throw new Error('INVALID_NAME');
+        delete sites._bookmarks[args.name.trim()];
+        writeSites(sites);
+      }
+      return { ok: true, action: act, bookmarks: sites._bookmarks };
     }
     default: throw new Error('UNKNOWN_TOOL: ' + name);
   }
@@ -148,13 +191,17 @@ async function execute(name, args = {}) {
 const TOOLS = [
   { name: 'tv_status', description: '获取现场电视的播放网址、全屏状态与音量', inputSchema: { type: 'object', properties: {} } },
   { name: 'tv_channel', description: '切换央视直播频道并原生全屏，如 中央一台、五台、13台、欧洲', inputSchema: { type: 'object', properties: { channel: { type: 'string' } }, required: ['channel'] } },
-  { name: 'tv_play_url', description: '在现场电视上全屏播放任意网址（直播、点播、电影站）', inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] } },
-  { name: 'tv_probe', description: '探测某网站播放器全屏按钮，用于新增站点适配', inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] } },
+  { name: 'tv_play_url', description: '在现场电视上全屏播放任意网址或收藏书签名', inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] } },
+  { name: 'tv_probe', description: '探测或自动适配某网站播放器全屏按钮；apply=true 时自动写入 sites.json', inputSchema: { type: 'object', properties: { url: { type: 'string' }, apply: { type: 'boolean' } }, required: ['url'] } },
+  { name: 'tv_control', description: '播放控制：play/pause/stop/seek/seekBy/rate', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['play', 'pause', 'stop', 'seek', 'seekBy', 'rate'] }, value: { type: 'number' } }, required: ['action'] } },
+  { name: 'tv_exit_fullscreen', description: '退出全屏', inputSchema: { type: 'object', properties: {} } },
+  { name: 'tv_home', description: '回到默认央视直播首页并全屏', inputSchema: { type: 'object', properties: {} } },
   { name: 'tv_vod', description: '按日期播放新闻联播或今日说法完整版', inputSchema: { type: 'object', properties: { program: { type: 'string', enum: ['xwlb', 'jrsf'] }, date: { type: 'string' } }, required: ['program'] } },
   { name: 'tv_volume', description: '设置音量或增减音量并取消静音', inputSchema: { type: 'object', properties: { level: { type: 'number' }, delta: { type: 'number' }, unmute: { type: 'boolean' } } } },
-  { name: 'tv_fullscreen', description: '让当前播放器重新进入原生全屏', inputSchema: { type: 'object', properties: {} } },
+  { name: 'tv_fullscreen', description: '让当前播放器重新进入原生全屏，失败时自动适配', inputSchema: { type: 'object', properties: {} } },
   { name: 'tv_minimize', description: '最小化 WorkBuddy 窗口避免遮挡电视', inputSchema: { type: 'object', properties: {} } },
-  { name: 'tv_sites', description: '查看或添加站点的全屏按钮选择器', inputSchema: { type: 'object', properties: { host: { type: 'string' }, selectors: { type: 'array', items: { type: 'string' } }, allowF11: { type: 'boolean' } } } }
+  { name: 'tv_sites', description: '查看或添加站点的全屏按钮选择器', inputSchema: { type: 'object', properties: { host: { type: 'string' }, selectors: { type: 'array', items: { type: 'string' } }, allowF11: { type: 'boolean' } } } },
+  { name: 'tv_bookmark', description: '查看、添加或删除收藏书签', inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'add', 'remove'] }, name: { type: 'string' }, url: { type: 'string' } } } }
 ];
 
 function tokenOk(req, url) {
