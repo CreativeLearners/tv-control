@@ -4,12 +4,20 @@
     "allowF11": false
   },
   "h5.jianpian.tv": {
-    "selectors": [".vjs-fullscreen-control", "#player_fullscreen_player", ".xgplayer-fullscreen"],
-    "allowF11": false
+    "selectors": [".xgplayer-fullscreen", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control", "#player_fullscreen_player", "[class*=\"fullscreen\"]"],
+    "allowF11": false,
+    "note": "SPA (hash routing); open a specific movie play URL, not just the home page"
   },
   "www.kkys25.com": {
-    "selectors": [],
-    "allowF11": false
+    "selectors": [".xgplayer-fullscreen", ".xgplayer-fullscreen-icon", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control"],
+    "allowF11": false,
+    "note": "xgplayer 3.x; use /play/*.html play pages, not /detail/*.html"
+  },
+  "_bookmarks": {
+    "简片": "https://h5.jianpian.tv",
+    "jianpian": "https://h5.jianpian.tv",
+    "kkys25": "https://www.kkys25.com",
+    "央视": "https://tv.cctv.com/live/cctv13/"
   },
   "_default": {
     "selectors": [],
