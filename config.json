@@ -9,5 +9,5 @@
   "homeUrl": "https://tv.cctv.com/live/cctv13/",
   "allowF11": false,
   "mdns": true,
-  "updateUrl": ""
+  "updateUrl": "https://github.com/CreativeLearners/tv-control/releases/latest/download/version.json"
 }

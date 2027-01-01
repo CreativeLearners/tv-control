@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 
-$meta = Get-Content (Join-Path $src 'version.json') -Raw | ConvertFrom-Json
+$meta = [IO.File]::ReadAllText((Join-Path $src 'version.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 $exclude = @('.git', 'runtime', 'updates', 'output', 'staging', 'EdgeProfile', 'token.txt', 'port.txt', 'cast_history.json', 'cctv_fullscreen.ready')
 Get-ChildItem $src -Force | ForEach-Object {
   if ($exclude -contains $_.Name) { return }
@@ -20,7 +20,7 @@ $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 $meta.sha256 = $hash
 $meta.downloadUrl = "$RepoUrl/releases/latest/download/tv-control.zip"
 $meta.updatedAt = (Get-Date).ToString('yyyy-MM-dd')
-$meta | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out 'version.json') -Encoding UTF8
+[IO.File]::WriteAllText((Join-Path $out 'version.json'), ($meta | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 Remove-Item $staging -Recurse -Force
 Write-Output "ZIP=$zip"
 Write-Output "SHA256=$hash"
