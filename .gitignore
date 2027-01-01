@@ -1,0 +1,7 @@
+runtime/
+EdgeProfile/
+token.txt
+tvctl_task.xml
+tvctl_launcher.vbs
+cctv_fullscreen.ready
+*.log
