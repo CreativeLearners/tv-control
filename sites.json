@@ -1,0 +1,18 @@
+{
+  "tv.cctv.com": {
+    "selectors": ["#player_fullscreen_player", ".vjs-fullscreen-control"],
+    "allowF11": false
+  },
+  "h5.jianpian.tv": {
+    "selectors": [".vjs-fullscreen-control", "#player_fullscreen_player", ".xgplayer-fullscreen"],
+    "allowF11": false
+  },
+  "www.kkys25.com": {
+    "selectors": [],
+    "allowF11": false
+  },
+  "_default": {
+    "selectors": [],
+    "allowF11": false
+  }
+}
