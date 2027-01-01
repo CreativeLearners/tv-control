@@ -6,17 +6,21 @@
   "h5.jianpian.tv": {
     "selectors": [".xgplayer-fullscreen", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control", "#player_fullscreen_player", "[class*=\"fullscreen\"]"],
     "allowF11": false,
-    "note": "SPA (hash routing); open a specific movie play URL, not just the home page"
+    "note": "Vue Router SPA (hash routing)。首页 #/home，电影分类 #/home?channel_id=movie；点击影片卡片进入 #/vod/:id（如 #/vod/8050）即自动起播，随后运行 tv_open.mjs 通过 video.requestFullscreen 进入原生全屏。实测稳定、无反调试锁死，电视屏看电影首选。"
   },
   "www.kkys25.com": {
     "selectors": [".xgplayer-fullscreen", ".xgplayer-fullscreen-icon", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control"],
     "allowF11": false,
-    "note": "xgplayer 3.x; use /play/*.html play pages, not /detail/*.html"
+    "note": "xgplayer 3.x；播放页为 /play/<id>-<line>-<vid>.html（不是 /detail/*.html）。播放页加载 disable-devtool 反调试脚本，检测到 CDP 可能锁死浏览器调试通道（/status 报 cdp:false、导航与 Runtime.evaluate 超时），线路也常失效；恢复步骤见 README.md 故障排查。优先使用 h5.jianpian.tv 或 CCTV-6。"
   },
   "_bookmarks": {
     "简片": "https://h5.jianpian.tv",
+    "荐片": "https://h5.jianpian.tv",
+    "荐片电影": "https://h5.jianpian.tv/#/home?channel_id=movie",
     "jianpian": "https://h5.jianpian.tv",
     "kkys25": "https://www.kkys25.com",
+    "电影频道": "https://tv.cctv.com/live/cctv6/",
+    "CCTV-6": "https://tv.cctv.com/live/cctv6/",
     "央视": "https://tv.cctv.com/live/cctv13/"
   },
   "_default": {

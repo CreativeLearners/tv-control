@@ -149,10 +149,11 @@ curl -H "X-TVCTL-Token: <token>" -H "Content-Type: application/json" \
 2. 运行 `tvctl.cmd adapt <播放页URL>` 自动尝试候选按钮并把成功的选择器写入 `sites.json`；或手动 `tvctl.cmd sites <host> <selector1> <selector2>`。
 3. 之后 `tvctl.cmd play <播放页URL>` 即按该站选择器进入原生全屏；从任意电影站说「换到中央一台」都能切回直播。
 
-已预置的收藏站：
+已预置的收藏站与现场实测经验：
 
-- `h5.jianpian.tv`（荐片，SPA hash 路由）：预置 xgplayer / video.js 选择器，需打开具体影片播放页。
-- `www.kkys25.com`（可可影视，xgplayer 3.x）：预置 `.xgplayer-fullscreen` 等选择器，需使用 `/play/*.html` 播放页而非 `/detail/*.html` 详情页。
+- `h5.jianpian.tv`（荐片，Vue Router hash 路由，**电视屏看电影首选**）：预置 xgplayer / video.js 选择器。首页 `#/home`，电影分类 `#/home?channel_id=movie`，点击影片卡片进入 `#/vod/:id`（如《欢迎来龙餐馆》`#/vod/8050`）即自动起播，随后运行 `lib/tv_open.mjs` 由 `<video>.requestFullscreen()` 进入原生全屏。实测无反调试锁死、线路稳定。
+- `www.kkys25.com`（可可影视，xgplayer 3.x）：预置 `.xgplayer-fullscreen` 等选择器，播放页为 `/play/<id>-<line>-<vid>.html` 而非 `/detail/*.html`。该站加载 `disable-devtool` 反调试脚本，检测到 CDP 可能锁死浏览器调试通道，且线路常失效；遇到时按下方「CDP 会话锁死」静默恢复，或改用荐片 / CCTV-6。
+- 不限定片源时最稳的选择是央视电影频道：`tvctl.cmd channel 电影`（`cctv6`，`https://tv.cctv.com/live/cctv6/`）。
 
 若站点要求登录或会员，请在独立 Edge profile（`%LOCALAPPDATA%\TVControl\EdgeProfile`）中人工登录一次，后续自动化复用登录态。本工具不绕过登录、会员校验或任何版权保护，仅播放本机有权访问的内容。
 
@@ -165,7 +166,7 @@ tvctl.cmd bookmark list
 tvctl.cmd bookmark remove 我的片单
 ```
 
-书签保存在 `sites.json` 的 `_bookmarks` 中，默认含「简片」「jianpian」「kkys25」「央视」。
+书签保存在 `sites.json` 的 `_bookmarks` 中，默认含「简片」「荐片」「荐片电影」「jianpian」「kkys25」「电影频道」「CCTV-6」「央视」。
 
 ## 目录结构
 
@@ -211,6 +212,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-release.ps1
 - **原生全屏失败**：浏览器未在前台聚焦时会被拒绝；运行 `tvctl.cmd fullscreen` 会重新拉前台并尝试自动适配；若该站改版，重新 `probe` / `adapt`。
 - **网页全屏而不是原生全屏**：`sites.json` 中把 `allowF11` 保持 `false`，并更新该站原生全屏按钮选择器。
 - **Edge 恢复提示框**：`edge_launch.ps1` 会尝试写入 Edge 策略 `HideRestoreDialogEnabled=1`；普通用户无权限写 HKLM 时，可在 profile 的 `Preferences` 中设置 `profile.exit_type=Normal`、`session.restore_on_startup=5`。
+- **CDP 会话锁死（反调试站点）**：访问带 `disable-devtool` 的站点（如 `www.kkys25.com` 播放页）后，若 `/status` 报 `cdp:false` 且换台、全屏、导航命令全部超时，说明独立 Edge profile 的 CDP 被锁死，不要反复重试。静默恢复：
+
+  ```powershell
+  # 1. 仅结束电视屏独立 profile 的 Edge（勿动系统默认 profile 的后台 Edge）
+  Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
+    Where-Object { $_.CommandLine -like '*TVControl\EdgeProfile*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+  # 2. 静默重启到目标页（无恢复提示、无命令行窗口）
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\lib\ps\edge_launch.ps1 -Url "https://tv.cctv.com/live/cctv6/"
+  ```
+
+  随后运行 `lib/tv_open.mjs` 进入原生全屏，并执行 `lib/ps/minimize_workbuddy.ps1` 保持 WorkBuddy 最小化。
+- **旧版 8765 服务在荐片全屏时 `/status` 报 `cdp:false`**：`<video>` 原生全屏下旧服务状态解析可能失败，但画面与直接 CDP 查询（`document.fullscreenElement`、`video.paused`）均正常，以实际播放为准。
 - **换 Windows 账号**：每个账号各自运行一次 `install.ps1`，各自拥有独立的 Edge profile 与 token。
 
 ## 安全

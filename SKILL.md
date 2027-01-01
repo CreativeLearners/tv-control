@@ -56,6 +56,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -OpenLAN -
 
 `h5.jianpian.tv`（SPA，需具体影片播放页）与 `www.kkys25.com`（xgplayer，需 `/play/*.html`）已预置选择器。
 
+## 电影站实战经验（现场实测）
+
+### 首选：荐片 `h5.jianpian.tv`
+
+Vue Router hash 路由，无反调试锁死，实测稳定，电视屏看电影优先走这条链：
+
+1. `tvctl.cmd play 荐片电影` 或 CDP 打开 `https://h5.jianpian.tv/#/home?channel_id=movie`（电影分类）。
+2. 点击影片卡片进入 `#/vod/:id`（例如《欢迎来龙餐馆》是 `#/vod/8050`），页面自动选线路起播，无需再点播放按钮。
+3. 运行 `lib/tv_open.mjs`（不传 URL），由 `<video>.requestFullscreen()` 进入原生全屏；验证 `document.fullscreenElement` 非空、`video.paused === false`。
+4. 若只知道首页 `#/home`，可点顶部「电影」分类，再点具体影片卡片；不要停在首页（首页没有 video）。
+
+### 兜底：央视电影频道
+
+「我想看个电影」且不限定片源时，最稳的是直接切 CCTV-6：`tvctl.cmd channel 电影`（映射 `cctv6`，URL `https://tv.cctv.com/live/cctv6/`），原生全屏、无线路失效与反调试问题。
+
+### 避开：可可影视 `www.kkys25.com` 的反调试锁死
+
+- 播放页是 `/play/<id>-<line>-<vid>.html`（不是 `/detail/*.html`），线路多且常失效（页面出现「网络错误 / 视频加载失败 / 切换线路」）。
+- 页面加载 `disable-devtool` 脚本，检测到 CDP 会**锁死调试通道**：控制服务 `/status` 报 `cdp:false`，`Page.navigate`、`Runtime.evaluate`、换台与全屏命令全部挂起超时。此时不要反复重试 CDP 命令。
+- **静默恢复**（不弹蓝色窗口、不弹 Edge 恢复提示）：先用 PowerShell 仅结束 CommandLine 含 `TVControl\EdgeProfile` 的 `msedge.exe` 进程（别动系统默认 profile 的后台 Edge），再用 `lib/ps/edge_launch.ps1 -Url <目标URL>` 静默重启（已设 `HideRestoreDialogEnabled=1` 与 `--disable-session-crashed-bubble`），最后 `lib/tv_open.mjs` 原生全屏。
+- 旧版常驻服务（`8765`）在荐片 `<video>` 全屏时 `/status` 可能报 `cdp:false`，但直接 CDP 查询与画面播放均正常，以实际画面/直接 CDP 状态为准。
+
+### 静默体验约束
+
+全程后台静默：不弹命令行窗口、不弹 Edge 恢复提示、执行后用 `lib/ps/minimize_workbuddy.ps1` 保持 WorkBuddy 最小化不遮挡全屏；音量不擅自改动，沿用用户当前设置。
+
 ## 给其他 AI agent 调用
 
 - **HTTP**：默认从 `9955` 起（`port.txt` 记录实际端口），除 `/health` 与 `/console` 外带 `X-TVCTL-Token: <token.txt 内容>`。路由：`/console`、`/qr`、`/info`、`/cast`、`/airplay/cast`、`/cast/history`、`/tabs`、`/update/check`、`/update/apply`、`/status`、`/tools`、`/channel`、`/play`、`/probe`、`/control`、`/exit-fullscreen`、`/home`、`/vod`、`/volume`、`/fullscreen`、`/minimize`、`/tv_sites`、`/tv_bookmark`。
