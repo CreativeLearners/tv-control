@@ -2,7 +2,7 @@ param([string]$Url = '')
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $cfg = Get-Content (Join-Path $root 'config.json') -Raw | ConvertFrom-Json
-$profile = $ExecutionContext.InvokeCommand.ExpandString($cfg.profileDir)
+$profile = [Environment]::ExpandEnvironmentVariables($cfg.profileDir)
 $port = $cfg.cdpPort
 
 $edge = @(
