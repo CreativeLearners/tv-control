@@ -66,6 +66,8 @@ Vue Router hash 路由，无反调试锁死，实测稳定，电视屏看电影�
 2. 点击影片卡片进入 `#/vod/:id`（例如《欢迎来龙餐馆》是 `#/vod/8050`），页面自动选线路起播，无需再点播放按钮。
 3. 运行 `lib/tv_open.mjs`（不传 URL），由 `<video>.requestFullscreen()` 进入原生全屏；验证 `document.fullscreenElement` 非空、`video.paused === false`。
 4. 若只知道首页 `#/home`，可点顶部「电影」分类，再点具体影片卡片；不要停在首页（首页没有 video）。
+5. **线路失效**：默认 CZ 线路偶发「加载失败」（`readyState=0`、`currentTime=0`）。按播放资源列表依次点可用线路（如 HN / XL / TT / XG / BF / DS），每条等 5–6 秒，直到 `video.currentTime > 1 && !video.paused` 再运行 `tv_open.mjs`。
+6. **关弹幕**：点播放器内 `.apd-toggle`（`aria-label="关闭弹幕"`），同时会联动页面下方 `.detail__danmaku`；验证 `.art-danmuku` 的 `style` 变为 `opacity: 0;`、`aria-label` 变为「打开弹幕」。刷新页面会重置全屏与弹幕设置，需重新执行。
 
 ### 兜底：央视电影频道
 
@@ -80,7 +82,34 @@ Vue Router hash 路由，无反调试锁死，实测稳定，电视屏看电影�
 
 ### 静默体验约束
 
-全程后台静默：不弹命令行窗口、不弹 Edge 恢复提示、执行后用 `lib/ps/minimize_workbuddy.ps1` 保持 WorkBuddy 最小化不遮挡全屏；音量不擅自改动，沿用用户当前设置。
+全程后台静默：不弹命令行窗口、不弹 Edge 恢复提示、执行后用 `lib/ps/minimize_workbuddy.ps1` 保持 WorkBuddy 最小化不遮挡全屏；音量不擅自改动，沿用用户当前设置。用户正在正常播放时，后台调研只用 HTTP 探测，不切走当前标签页。
+
+## 合法免费高清片源与 GitHub 项目调研（2027-01-01 现场实测）
+
+只收录**官方免费 / 广告支持 / 公有领域 / 自建媒体库**的合法方案；不集成任何聚合抓取、破解会员、绕过 DRM 或盗版片源项目（如 LibreTV、cinepro/core、vidsrc 类），也不承诺「最新院线大片永久免费高清」。
+
+### 本机网络实测（直接从电视屏所在电脑探测）
+
+| 渠道 | 实测结果 | 说明 |
+| --- | --- | --- |
+| `www.1905.com` 电影网 | 200，0.04s | 电影频道节目中心官方站，正版免费专区与国产经典高清片，播放页 `/vod/play/<id>.shtml`；已加入书签「1905电影网」 |
+| `www.yangshipin.cn` 央视频 | 200，0.04s | 官方免费直播与影视专区；已加入书签「央视频」 |
+| `tv.cctv.com/live/cctv6/` CCTV-6 | 200，0.16s | 最稳的电影兜底 |
+| `simondavid07.github.io/retro-cinema/` | 200，1.58s | GitHub Pages 可达，204 部公有领域经典 HD，但**视频直链全部指向 archive.org**，本机 archive.org 超时，暂不能实际起播 |
+| `archive.org` / `tubitv.com` / `raw.githubusercontent.com` | 超时或连接重置 | 本机网络受限；海外广告支持平台 Tubi/Pluto/Plex Free 亦有地区限制，不作为首选 |
+| `pluto.tv` | 200，5.30s | 可打开但以频道排播为主、地区覆盖不一 |
+
+### GitHub 上值得关注的项目（均已核对仓库元数据）
+
+- `elpit0grande/awesome-free-movies`（MIT，13★，2026-10 更新）：按国家/语言整理的**合法免费电影站清单**，适合扩充书签时人工核对。
+- `amponce/archive-movie-browser`（MIT，162★，2026-12 更新）：Archive.org 公有领域电影浏览器与播放器（React + TMDB）；网络能访问 archive.org 的机器上可用。
+- `Simondavid07/retro-cinema`（MIT）：204 部公有领域经典 HD 的 GitHub Pages 站点；片源走 archive.org。
+- `Free-TV/IPTV`（23,006★，每日更新）：免费公开电视频道 M3U 列表，适合扩充直播源；只收录公开合法频道。
+- `jellyfin/jellyfin`（61,212★，GPL-2.0）与 `mpv-player/mpv`（38,925★）：自建媒体库与本地/网络播放器，适合播自己合法拥有的影片，不含任何片源。
+
+### 浏览器选择
+
+现场电脑另装有 `ego (lite)` 浏览器（开始菜单快捷方式 `ego (lite).lnk`）。当前 tv-control 全部操控链基于独立 Edge profile + CDP 9222（原生全屏、音量、标签、静默恢复脚本均已验证），**保持 Edge 作为默认浏览器**；如需切换，先确认新浏览器支持 `--remote-debugging-port` 与 `<video>.requestFullscreen()`，再重新 `probe` / `adapt` 更新选择器。
 
 ## 给其他 AI agent 调用
 

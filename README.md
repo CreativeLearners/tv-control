@@ -157,6 +157,25 @@ curl -H "X-TVCTL-Token: <token>" -H "Content-Type: application/json" \
 
 若站点要求登录或会员，请在独立 Edge profile（`%LOCALAPPDATA%\TVControl\EdgeProfile`）中人工登录一次，后续自动化复用登录态。本工具不绕过登录、会员校验或任何版权保护，仅播放本机有权访问的内容。
 
+### 合法免费片源与 GitHub 项目调研（2027-01-01 现场实测）
+
+只收录官方免费、广告支持、公有领域或自建媒体库的合法方案；**不集成**多站聚合抓取、破解会员、绕过 DRM 的项目（如 LibreTV、cinepro/core、vidsrc 类），也不承诺「最新院线大片永久免费高清」。
+
+| 渠道 / 项目 | 本机实测 | 定位 |
+| --- | --- | --- |
+| `www.1905.com` 电影网 | 200 / 0.04s | 电影频道节目中心官方网站，正版免费专区与国产经典高清片，播放页 `/vod/play/<id>.shtml`；书签「1905电影网」 |
+| `www.yangshipin.cn` 央视频 | 200 / 0.04s | 官方免费直播与影视专区；书签「央视频」 |
+| `tv.cctv.com/live/cctv6/` | 200 / 0.16s | CCTV-6 电影频道，最稳兜底 |
+| `elpit0grande/awesome-free-movies` | MIT，2026-10 更新 | 按国家/语言分类的合法免费电影站清单 |
+| `amponce/archive-movie-browser` | MIT，162★，2026-12 更新 | Archive.org 公有领域电影浏览器 |
+| `Simondavid07/retro-cinema` | GitHub Pages 200 / 1.58s | 204 部公有领域 HD 经典；片源走 archive.org，本机访问 archive.org 超时，暂不能直接起播 |
+| `Free-TV/IPTV` | 23,006★，每日更新 | 免费公开电视频道 M3U 列表 |
+| `jellyfin/jellyfin`、`mpv-player/mpv` | 61k★ / 38.9k★ | 自建媒体库与本地/网络播放器，不含片源，播放自有合法影片 |
+
+海外广告支持平台（Tubi / Pluto TV / Plex Free / Kanopy）受地区与授权限制，本机实测 Tubi 超时、Pluto TV 可打开但按频道排播；国内直接使用 1905、央视频、CCTV-6 与主流平台「免费/限免」专区更稳妥。
+
+现场电脑另装有 `ego (lite)` 浏览器。当前操控链基于独立 Edge profile + CDP 9222，全屏、音量、标签与静默恢复均已验证，默认保持 Edge；切换浏览器前需确认支持 `--remote-debugging-port` 和 `<video>.requestFullscreen()`，并重新 `probe` / `adapt`。
+
 ## 收藏书签
 
 ```powershell
@@ -166,7 +185,7 @@ tvctl.cmd bookmark list
 tvctl.cmd bookmark remove 我的片单
 ```
 
-书签保存在 `sites.json` 的 `_bookmarks` 中，默认含「简片」「荐片」「荐片电影」「jianpian」「kkys25」「电影频道」「CCTV-6」「央视」。
+书签保存在 `sites.json` 的 `_bookmarks` 中，默认含「简片」「荐片」「荐片电影」「jianpian」「kkys25」「电影频道」「CCTV-6」「央视」「1905电影网」「1905」「央视频」。
 
 ## 目录结构
 
@@ -226,6 +245,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build-release.ps1
 
   随后运行 `lib/tv_open.mjs` 进入原生全屏，并执行 `lib/ps/minimize_workbuddy.ps1` 保持 WorkBuddy 最小化。
 - **旧版 8765 服务在荐片全屏时 `/status` 报 `cdp:false`**：`<video>` 原生全屏下旧服务状态解析可能失败，但画面与直接 CDP 查询（`document.fullscreenElement`、`video.paused`）均正常，以实际播放为准。
+- **荐片 CZ 线路加载失败**：`video.readyState=0`、`currentTime=0` 且页面显示「加载失败」时，在「播放资源」中依次点可用线路（HN / XL / TT / XG / BF / DS 等），每条等 5–6 秒，直到 `currentTime > 1 && !paused` 再执行 `tv_open.mjs` 全屏；刷新页面会重置全屏与弹幕设置。
+- **关闭荐片弹幕**：点播放器内 `.apd-toggle`（`aria-label="关闭弹幕"`），确认 `.art-danmuku` 变为 `opacity: 0;`、`aria-label` 变为「打开弹幕」，再重新全屏。
 - **换 Windows 账号**：每个账号各自运行一次 `install.ps1`，各自拥有独立的 Edge profile 与 token。
 
 ## 安全

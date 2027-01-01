@@ -6,12 +6,22 @@
   "h5.jianpian.tv": {
     "selectors": [".xgplayer-fullscreen", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control", "#player_fullscreen_player", "[class*=\"fullscreen\"]"],
     "allowF11": false,
-    "note": "Vue Router SPA (hash routing)。首页 #/home，电影分类 #/home?channel_id=movie；点击影片卡片进入 #/vod/:id（如 #/vod/8050）即自动起播，随后运行 tv_open.mjs 通过 video.requestFullscreen 进入原生全屏。实测稳定、无反调试锁死，电视屏看电影首选。"
+    "note": "Vue Router SPA (hash routing)。首页 #/home，电影分类 #/home?channel_id=movie；点击影片卡片进入 #/vod/:id（如 #/vod/8050）即自动起播，随后运行 tv_open.mjs 通过 video.requestFullscreen 进入原生全屏。实测稳定、无反调试锁死，电视屏看电影首选。CZ 线路偶发加载失败时，点播放资源里的可用线路（XG/HN/XL/TT 等）直到 video.currentTime 增长；关弹幕点 .apd-toggle（aria-label=关闭弹幕，关闭后 .art-danmuku opacity 为 0）。"
   },
   "www.kkys25.com": {
     "selectors": [".xgplayer-fullscreen", ".xgplayer-fullscreen-icon", ".xgplayer-icon-fullscreen", ".vjs-fullscreen-control"],
     "allowF11": false,
     "note": "xgplayer 3.x；播放页为 /play/<id>-<line>-<vid>.html（不是 /detail/*.html）。播放页加载 disable-devtool 反调试脚本，检测到 CDP 可能锁死浏览器调试通道（/status 报 cdp:false、导航与 Runtime.evaluate 超时），线路也常失效；恢复步骤见 README.md 故障排查。优先使用 h5.jianpian.tv 或 CCTV-6。"
+  },
+  "www.1905.com": {
+    "selectors": [".xgplayer-fullscreen", ".vjs-fullscreen-control", "#player_fullscreen_player", "[class*=\"fullscreen\"]"],
+    "allowF11": false,
+    "note": "电影频道节目中心官方网站（CCTV-6 背景），正版免费专区与国产经典高清片源；播放页 /vod/play/<id>.shtml。国内实测秒开、无反调试。"
+  },
+  "www.yangshipin.cn": {
+    "selectors": [".xgplayer-fullscreen", ".vjs-fullscreen-control", "[class*=\"fullscreen\"]"],
+    "allowF11": false,
+    "note": "央视频，官方免费直播与影视专区；国内实测秒开。"
   },
   "_bookmarks": {
     "简片": "https://h5.jianpian.tv",
@@ -21,7 +31,10 @@
     "kkys25": "https://www.kkys25.com",
     "电影频道": "https://tv.cctv.com/live/cctv6/",
     "CCTV-6": "https://tv.cctv.com/live/cctv6/",
-    "央视": "https://tv.cctv.com/live/cctv13/"
+    "央视": "https://tv.cctv.com/live/cctv13/",
+    "1905电影网": "https://www.1905.com/",
+    "1905": "https://www.1905.com/",
+    "央视频": "https://www.yangshipin.cn/"
   },
   "_default": {
     "selectors": [],

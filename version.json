@@ -2,7 +2,7 @@
     "versionCode":  30,
     "versionName":  "3.0.0",
     "downloadUrl":  "https://github.com/CreativeLearners/tv-control/releases/latest/download/tv-control.zip",
-    "sha256":  "423fa5bd3981f02a2715e263df3f7413ffd3c3410d7ee55b1b80fcdc401a47fd",
+    "sha256":  "2434457965cbaa3f65fcead0cc3fff87b4bbdf9d39b5ae0df4915300aa0539f6",
     "releaseNotes":  "参考 AirCastBrowser 升级：局域网网页控制台与二维码、mDNS 服务发现、/cast 投屏与多标签、系统信息与手动校验更新；保留 HTTP API、MCP 与全部旧命令。",
     "updatedAt":  "2027-01-01"
 }
